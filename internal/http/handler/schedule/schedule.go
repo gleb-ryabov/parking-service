@@ -60,7 +60,7 @@ func New(
 // @Success 201 {object} response.Response{data=domain.Schedule} "Schedule created successfully"
 // @Failure 400 {object} response.Response "Invalid request parameters"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/schedule [post]
+// @Router /api/schedule [post].
 func (h *Handler) CreateSchedule(c *gin.Context) {
 	const op = "http.handler.schedule.CreateSchedule"
 
@@ -112,7 +112,7 @@ func (h *Handler) CreateSchedule(c *gin.Context) {
 // @Success 200 {object} response.Response{data=string} "Schedule updated successfully, returns schedule ID"
 // @Failure 400 {object} response.Response "Invalid schedule ID or request parameters"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/schedule/{id} [put]
+// @Router /api/schedule/{id} [put].
 func (h *Handler) UpdateSchedule(c *gin.Context) {
 	const op = "http.handler.schedule.UpdateSchedule"
 
@@ -173,7 +173,7 @@ func (h *Handler) UpdateSchedule(c *gin.Context) {
 // @Success 200 {object} response.Response{data=string} "Schedule deleted successfully, returns schedule ID"
 // @Failure 400 {object} response.Response "Invalid schedule ID"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/schedule/{id} [delete]
+// @Router /api/schedule/{id} [delete].
 func (h *Handler) DeleteSchedule(c *gin.Context) {
 	const op = "http.handler.schedule.DeleteSchedule"
 
@@ -223,7 +223,7 @@ func (h *Handler) DeleteSchedule(c *gin.Context) {
 // @Success 200 {object} response.Response{data=[]domain.Schedule} "List of schedules"
 // @Failure 400 {object} response.Response "Invalid parking_id or active parameter"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/schedule [get]
+// @Router /api/schedule [get].
 func (h *Handler) GetSchedules(c *gin.Context) {
 	const op = "http.handler.schedule.GetSchedules"
 

@@ -58,7 +58,7 @@ func New(
 // @Success 201 {object} response.Response{data=domain.Parking} "Parking created successfully"
 // @Failure 400 {object} response.Response "Invalid request parameters"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/parking [post]
+// @Router /api/parking [post].
 func (h *Handler) CreateParking(c *gin.Context) {
 	const op = "http.handler.parking.CreateParking"
 
@@ -111,7 +111,7 @@ func (h *Handler) CreateParking(c *gin.Context) {
 // @Success 200 {object} response.Response{data=string} "Parking updated successfully, returns parking ID"
 // @Failure 400 {object} response.Response "Invalid parking ID or request parameters"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/parking/{id} [put]
+// @Router /api/parking/{id} [put].
 func (h *Handler) UpdateParking(c *gin.Context) {
 	const op = "http.handler.parking.UpdateParking"
 
@@ -176,7 +176,7 @@ func (h *Handler) UpdateParking(c *gin.Context) {
 // @Success 200 {object} response.Response{data=string} "Parking deleted successfully, returns parking ID"
 // @Failure 400 {object} response.Response "Invalid parking ID"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/parking/{id} [delete]
+// @Router /api/parking/{id} [delete].
 func (h *Handler) DeleteParking(c *gin.Context) {
 	const op = "http.handler.parking.DeleteParking"
 
@@ -225,7 +225,7 @@ func (h *Handler) DeleteParking(c *gin.Context) {
 // @Param address query string false "Filter by parking address"
 // @Success 200 {object} response.Response{data=[]domain.Parking} "List of parkings"
 // @Failure 500 {object} response.Response "Internal server error"
-// @Router /api/parking [get]
+// @Router /api/parking [get].
 func (h *Handler) GetParkings(c *gin.Context) {
 	const op = "http.handler.parking.GetParkings"
 
