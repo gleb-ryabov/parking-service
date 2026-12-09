@@ -1,4 +1,4 @@
-package parking
+package tests
 
 import (
 	"fmt"
@@ -12,7 +12,7 @@ import (
 
 	"parking/internal/http/dto"
 	"parking/internal/lib/api/response"
-	"parking/tests"
+	"parking/tests/helper"
 )
 
 func Test_DeleteParking(t *testing.T) {
@@ -48,7 +48,7 @@ func Test_DeleteParking(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := tests.NewHTTPExpect(t)
+			e := helper.NewHTTPExpect(t)
 
 			var parkingID string
 			if tc.needCreate {

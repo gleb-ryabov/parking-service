@@ -1,6 +1,8 @@
 package router
 
 import (
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 
 	parkingH "parking/internal/http/handler/parking"
@@ -30,6 +32,10 @@ func New(
 
 // Setup - configure router.
 func (r *Router) Setup() {
+	r.app.GET("/health", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
 	api := r.app.Group("/api")
 
 	parkings := api.Group("/parking")

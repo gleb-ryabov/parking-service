@@ -1,4 +1,4 @@
-package tests
+package helper
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ import (
 
 // NewHTTPExpect creates an HTTP client for integration tests.
 func NewHTTPExpect(t *testing.T) *httpexpect.Expect {
-	cfg := config.MustLoadByPath("../../config/test.yaml")
+	cfg := config.MustLoadByPath("../config/test.yaml")
 
 	u := url.URL{
 		Scheme: "http",

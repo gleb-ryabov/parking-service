@@ -1,4 +1,4 @@
-package parking
+package tests
 
 import (
 	"net/http"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"parking/internal/http/dto"
-	"parking/tests"
+	"parking/tests/helper"
 )
 
 //nolint:funlen
@@ -56,7 +56,7 @@ func Test_GetParking(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := tests.NewHTTPExpect(t)
+			e := helper.NewHTTPExpect(t)
 
 			request := dto.ParkingRequest{
 				Code:     "7077777",

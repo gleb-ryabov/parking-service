@@ -20,3 +20,8 @@ tasks:
     desc: "run migrate with local config"
     cmds:
       - go run ./cmd/migrate -config="config/local.yaml"
+
+  run-integration-tests:
+    desc: "run integration tests with test container"
+    cmds:
+      - go test -v -count=1 ./tests

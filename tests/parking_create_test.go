@@ -1,4 +1,4 @@
-package parking
+package tests
 
 import (
 	"net/http"
@@ -11,7 +11,7 @@ import (
 	"parking/internal/domain"
 	"parking/internal/http/dto"
 	"parking/internal/lib/api/response"
-	"parking/tests"
+	"parking/tests/helper"
 )
 
 //nolint:funlen
@@ -69,7 +69,7 @@ func Test_CreateParking(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			e := tests.NewHTTPExpect(t)
+			e := helper.NewHTTPExpect(t)
 
 			parking := createParking(t, e, tc.request, tc.expectedStatus)
 
