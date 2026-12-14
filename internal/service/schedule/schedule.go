@@ -5,6 +5,9 @@ import (
 	"uuid"
 
 	"github.com/rs/zerolog"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 
 	"parking/internal/domain"
 	svc "parking/internal/service"
@@ -24,10 +27,18 @@ type Repository interface {
 	CheckIntersections(ctx context.Context, schedule domain.Schedule) error
 }
 
+// Attribute keys for span trace.
+const (
+	scheduleIDAttributeKey      = "schedule.id"
+	scheduleParkingAttributeKey = "schedule.parking_id"
+	scheduleActiveAttributeKey  = "schedule.active"
+)
+
 // service provides business logic for schedule.
 type service struct {
 	logger       *zerolog.Logger
 	scheduleRepo Repository
+	tracer       trace.Tracer
 }
 
 // New creates service for schedule.
@@ -38,6 +49,7 @@ func New(
 	return &service{
 		logger:       logger,
 		scheduleRepo: scheduleRepo,
+		tracer:       otel.Tracer("parking/schedule"),
 	}
 }
 
@@ -45,7 +57,14 @@ func New(
 func (s *service) CreateSchedule(ctx context.Context, schedule domain.Schedule) (*domain.Schedule, error) {
 	const op = "service.schedule.CreateSchedule"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+
 	schedule.ID = uuid.New()
+
+	span.SetAttributes(
+		attribute.String(scheduleIDAttributeKey, schedule.ID.String()),
+	)
 
 	log := s.logger.With().
 		Str("op", op).
@@ -54,12 +73,12 @@ func (s *service) CreateSchedule(ctx context.Context, schedule domain.Schedule) 
 
 	err := s.scheduleRepo.CheckIntersections(ctx, schedule)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to check intersections")
+		return nil, svc.HandleError(err, &log, span, "failed to check intersections")
 	}
 
 	result, err := s.scheduleRepo.Create(ctx, schedule)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to create schedule")
+		return nil, svc.HandleError(err, &log, span, "failed to create schedule")
 	}
 
 	log.Debug().Str("schedule_id", result.ID.String()).Msg("schedule created")
@@ -71,6 +90,12 @@ func (s *service) CreateSchedule(ctx context.Context, schedule domain.Schedule) 
 func (s *service) UpdateSchedule(ctx context.Context, schedule domain.Schedule) error {
 	const op = "service.schedule.UpdateSchedule"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(scheduleIDAttributeKey, schedule.ID.String()),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
 		Any("schedule", schedule).
@@ -78,12 +103,12 @@ func (s *service) UpdateSchedule(ctx context.Context, schedule domain.Schedule) 
 
 	err := s.scheduleRepo.CheckIntersections(ctx, schedule)
 	if err != nil {
-		return svc.MapError(err, &log, "failed to check intersections")
+		return svc.HandleError(err, &log, span, "failed to check intersections")
 	}
 
 	err = s.scheduleRepo.Update(ctx, schedule)
 	if err != nil {
-		return svc.MapError(err, &log, "failed to update schedule")
+		return svc.HandleError(err, &log, span, "failed to update schedule")
 	}
 
 	log.Debug().Msg("schedule updated")
@@ -98,6 +123,12 @@ func (s *service) DeleteSchedule(
 ) error {
 	const op = "service.schedule.DeleteSchedule"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(scheduleIDAttributeKey, id.String()),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
 		Str("schedule_id", id.String()).
@@ -105,7 +136,7 @@ func (s *service) DeleteSchedule(
 
 	err := s.scheduleRepo.Delete(ctx, id)
 	if err != nil {
-		return svc.MapError(err, &log, "failed to delete schedule")
+		return svc.HandleError(err, &log, span, "failed to delete schedule")
 	}
 
 	log.Debug().Msg("schedule deleted")
@@ -121,6 +152,17 @@ func (s *service) GetSchedulesByParkingID(
 ) ([]domain.Schedule, error) {
 	const op = "service.schedule.GetSchedulesByParkingID"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(scheduleParkingAttributeKey, parkingID.String()),
+	)
+	if active != nil {
+		span.SetAttributes(
+			attribute.Bool(scheduleActiveAttributeKey, *active),
+		)
+	}
+
 	log := s.logger.With().
 		Str("op", op).
 		Str("parking_id", parkingID.String()).
@@ -128,7 +170,7 @@ func (s *service) GetSchedulesByParkingID(
 
 	schedules, err := s.scheduleRepo.GetByParkingID(ctx, parkingID, active)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to get schedules")
+		return nil, svc.HandleError(err, &log, span, "failed to get schedules")
 	}
 
 	log.Debug().Int("count", len(schedules)).Msg("schedules retrieved")

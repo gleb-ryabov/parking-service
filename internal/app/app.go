@@ -6,6 +6,8 @@ import (
 
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
 	grpcapp "parking/internal/app/grpc"
 	httpapp "parking/internal/app/http"
@@ -13,6 +15,7 @@ import (
 	parkingHandler "parking/internal/http/handler/parking"
 	scheduleHandler "parking/internal/http/handler/schedule"
 	"parking/internal/http/router"
+	"parking/internal/observability"
 	parkingRepo "parking/internal/repository/parking/gorm"
 	scheduleRepo "parking/internal/repository/schedule/gorm"
 	sessionRepo "parking/internal/repository/session/gorm"
@@ -24,14 +27,15 @@ import (
 )
 
 const (
-	defaultTimeoutStopApp = time.Second * 10
+	defaultTimeoutStopApp = time.Second * 30
 )
 
 // App is struct for instant application.
 type App struct {
-	log     *zerolog.Logger
-	httpApp *httpapp.App
-	grpcApp *grpcapp.App
+	log            *zerolog.Logger
+	httpApp        *httpapp.App
+	grpcApp        *grpcapp.App
+	tracerProvider *sdktrace.TracerProvider
 }
 
 // New creates instant application.
@@ -46,6 +50,14 @@ func New(ctx context.Context) *App {
 		cfg.Log.MaxBackups,
 	)
 	l.Info().Str("level", l.GetLevel().String()).Msg("logger initialized")
+
+	tp, err := observability.NewTracerProvider(ctx, "parking-service")
+	if err != nil {
+		l.Fatal().Err(err).Msg("failed to initialize tracer provider")
+	}
+
+	otel.SetTracerProvider(tp)
+	l.Info().Msg("tracer provider initialized")
 
 	db, err := postgres.New(ctx, l, cfg.DbURL)
 	if err != nil {
@@ -70,9 +82,10 @@ func New(ctx context.Context) *App {
 	router.New(httpAppl.App, parkingH, scheduleH).Setup()
 
 	return &App{
-		log:     l,
-		httpApp: httpAppl,
-		grpcApp: grpcAppl,
+		log:            l,
+		httpApp:        httpAppl,
+		grpcApp:        grpcAppl,
+		tracerProvider: tp,
 	}
 }
 
@@ -86,8 +99,6 @@ func (a *App) MustRun() {
 
 // Stop finishes application gracefully.
 func (a *App) Stop() {
-	const op = "app.Stop"
-
 	a.log.Info().Msg("shutdown signal received")
 
 	ctx, cancel := context.WithTimeout(context.Background(), defaultTimeoutStopApp)
@@ -99,6 +110,10 @@ func (a *App) Stop() {
 
 	if err := a.grpcApp.Stop(ctx); err != nil {
 		a.log.Error().Err(err).Msg("failed shutdown grpc server")
+	}
+
+	if err := a.tracerProvider.Shutdown(ctx); err != nil {
+		a.log.Error().Err(err).Msg("failed shutdown tracer provider")
 	}
 
 	a.log.Info().Msg("app stopped")

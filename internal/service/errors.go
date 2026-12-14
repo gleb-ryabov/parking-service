@@ -5,6 +5,8 @@ import (
 	"fmt"
 
 	"github.com/rs/zerolog"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 
 	"parking/internal/repository"
 )
@@ -22,13 +24,16 @@ var (
 	ErrInternal = errors.New("internal error")
 )
 
-// MapError maps and logs errors to service errors.
-func MapError(err error, l *zerolog.Logger, msg string) error {
+// HandleError maps and logs errors to service errors.
+func HandleError(err error, l *zerolog.Logger, span trace.Span, msg string) error {
 	if err == nil {
 		return nil
 	}
 
 	l.Error().Err(err).Msg(msg)
+
+	span.RecordError(err)
+	span.SetStatus(codes.Error, msg)
 
 	var serviceErr error
 	switch {

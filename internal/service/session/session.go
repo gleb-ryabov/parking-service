@@ -6,6 +6,9 @@ import (
 	"uuid"
 
 	"github.com/rs/zerolog"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 
 	"parking/internal/domain"
 	svc "parking/internal/service"
@@ -38,10 +41,18 @@ type Repository interface {
 	) (int64, error)
 }
 
+// Attribute keys for span trace.
+const (
+	sessionIDAttributeKey          = "session.id"
+	sessionParkingAttributeKey     = "session.parking_id"
+	sessionStateNumberAttributeKey = "session.state_number"
+)
+
 // service provides business logic for session.
 type service struct {
 	logger      *zerolog.Logger
 	parkingRepo Repository
+	tracer      trace.Tracer
 }
 
 // New creates service for session.
@@ -52,6 +63,7 @@ func New(
 	return &service{
 		logger:      logger,
 		parkingRepo: parkingRepo,
+		tracer:      otel.Tracer("parking/session"),
 	}
 }
 
@@ -64,15 +76,27 @@ func (s *service) OpenSession(
 ) (*domain.Session, error) {
 	const op = "service.session.OpenSession"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+
+	id := uuid.New()
+
+	span.SetAttributes(
+		attribute.String(sessionIDAttributeKey, id.String()),
+		attribute.String(sessionParkingAttributeKey, parkingID.String()),
+		attribute.String(sessionStateNumberAttributeKey, stateNumber),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
+		Str("session_id", id.String()).
 		Str("state_number", stateNumber).
 		Str("parking_id", parkingID.String()).
 		Str("opened_at", openedAt.Format(time.RFC3339)).
 		Logger()
 
 	session := domain.Session{
-		ID:          uuid.New(),
+		ID:          id,
 		ParkingID:   parkingID,
 		StateNumber: stateNumber,
 		EnteredAt:   openedAt,
@@ -80,7 +104,7 @@ func (s *service) OpenSession(
 
 	result, err := s.parkingRepo.CreateSession(ctx, session)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to create parking session")
+		return nil, svc.HandleError(err, &log, span, "failed to create parking session")
 	}
 
 	log.Debug().Str("sessionID", result.ID.String()).Msg("parking session created")
@@ -97,6 +121,13 @@ func (s *service) CloseSession(
 ) (*domain.Session, error) {
 	const op = "service.session.CloseSession"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(sessionParkingAttributeKey, parkingID.String()),
+		attribute.String(sessionStateNumberAttributeKey, stateNumber),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
 		Str("state_number", stateNumber).
@@ -106,7 +137,7 @@ func (s *service) CloseSession(
 
 	session, err := s.parkingRepo.CloseSession(ctx, stateNumber, closedAt, parkingID)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to close parking session")
+		return nil, svc.HandleError(err, &log, span, "failed to close parking session")
 	}
 
 	log.Debug().Str("session_id", session.ID.String()).Msg("parking session closed")
@@ -122,6 +153,13 @@ func (s *service) GetSessionsByCarNumber(
 ) ([]domain.Session, error) {
 	const op = "service.session.GetSessionsByCarNumber"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(sessionParkingAttributeKey, parkingID.String()),
+		attribute.String(sessionStateNumberAttributeKey, stateNumber),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
 		Str("state_number", stateNumber).
@@ -130,7 +168,7 @@ func (s *service) GetSessionsByCarNumber(
 
 	sessions, err := s.parkingRepo.GetSessionsByCarNumber(ctx, stateNumber, parkingID)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to get parking sessions")
+		return nil, svc.HandleError(err, &log, span, "failed to get parking sessions")
 	}
 
 	log.Debug().Msg("parking sessions retrieved")
@@ -145,6 +183,12 @@ func (s *service) GetActiveSessionsByParking(
 ) ([]domain.Session, error) {
 	const op = "service.session.GetActiveSessionsByParking"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(sessionParkingAttributeKey, parkingID.String()),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
 		Str("parking_id", parkingID.String()).
@@ -152,7 +196,7 @@ func (s *service) GetActiveSessionsByParking(
 
 	sessions, err := s.parkingRepo.GetActiveSessionsByParking(ctx, parkingID)
 	if err != nil {
-		return nil, svc.MapError(err, &log, "failed to get parking sessions")
+		return nil, svc.HandleError(err, &log, span, "failed to get parking sessions")
 	}
 
 	log.Debug().Msg("parking sessions retrieved")
@@ -164,6 +208,13 @@ func (s *service) GetActiveSessionsByParking(
 func (s *service) CalculatePrice(ctx context.Context, stateNumber string, parkingID uuid.UUID) (int64, error) {
 	const op = "service.session.CalculatePrice"
 
+	ctx, span := s.tracer.Start(ctx, op)
+	defer span.End()
+	span.SetAttributes(
+		attribute.String(sessionParkingAttributeKey, parkingID.String()),
+		attribute.String(sessionStateNumberAttributeKey, stateNumber),
+	)
+
 	log := s.logger.With().
 		Str("op", op).
 		Str("state_number", stateNumber).
@@ -172,7 +223,7 @@ func (s *service) CalculatePrice(ctx context.Context, stateNumber string, parkin
 
 	cost, err := s.parkingRepo.GetPriceByCarInParking(ctx, stateNumber, parkingID)
 	if err != nil {
-		return 0, svc.MapError(err, &log, "failed to calculate cost")
+		return 0, svc.HandleError(err, &log, span, "failed to calculate cost")
 	}
 
 	log.Debug().Msg("parking sessions calculated")

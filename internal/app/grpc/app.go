@@ -6,6 +6,7 @@ import (
 	"net"
 
 	"github.com/rs/zerolog"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 
 	parkinggrpc "parking/internal/grpc/session"
@@ -24,7 +25,9 @@ func New(
 	parkingService parkinggrpc.Service,
 	port int,
 ) *App {
-	gRPCServer := grpc.NewServer()
+	gRPCServer := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler()),
+	)
 
 	parkinggrpc.Register(gRPCServer, parkingService)
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 )
 
 // App is struct for HTTP server.
@@ -24,7 +25,10 @@ func New(
 	port int,
 ) *App {
 	app := gin.New()
-	app.Use(gin.Recovery())
+	app.Use(
+		otelgin.Middleware("parking-service"),
+		gin.Recovery(),
+	)
 
 	httpServer := &http.Server{
 		Addr:    fmt.Sprintf(":%d", port),

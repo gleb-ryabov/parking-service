@@ -13,6 +13,8 @@ tasks:
 
   run-local:
     desc: "run app with local config"
+    env:
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://localhost:4317"
     cmds:
       - go run ./cmd/parking -config="config/local.yaml"
 
