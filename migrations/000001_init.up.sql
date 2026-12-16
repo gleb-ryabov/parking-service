@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS parking_sessions (
+CREATE TABLE IF NOT EXISTS sessions (
     id UUID PRIMARY KEY,
     parking_id UUID NOT NULL,
     state_number VARCHAR(9) NOT NULL,
@@ -8,12 +8,12 @@ CREATE TABLE IF NOT EXISTS parking_sessions (
     paid BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-CREATE INDEX idx_parking_sessions_parking_id
-    ON parking_sessions (parking_id);
+CREATE INDEX idx_sessions_parking_id
+    ON sessions (parking_id);
 
-CREATE INDEX idx_parking_sessions_state_number
-    ON parking_sessions (state_number);
+CREATE INDEX idx_sessions_state_number
+    ON sessions (state_number);
 
-CREATE INDEX idx_parking_sessions_active
-    ON parking_sessions (parking_id, state_number)
+CREATE INDEX idx_sessions_active
+    ON sessions (parking_id, state_number)
     WHERE exited_at IS NULL;

@@ -1,1 +1,1 @@
-DROP table parking_sessions;
+DROP table sessions;

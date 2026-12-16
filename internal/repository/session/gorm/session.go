@@ -137,7 +137,7 @@ func (r *repository) GetPriceByCarInParking(
 									)
 									)) / 60
 						) AS total_minutes
-			FROM parking_sessions ps
+			FROM sessions ps
 					 JOIN schedules sc
 						  ON sc.parking_id = ps.parking_id
 					 CROSS JOIN LATERAL generate_series(
