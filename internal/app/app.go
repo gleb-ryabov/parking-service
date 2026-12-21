@@ -7,6 +7,7 @@ import (
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"go.opentelemetry.io/otel"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
 	grpcapp "parking/internal/app/grpc"
@@ -28,6 +29,7 @@ import (
 
 const (
 	defaultTimeoutStopApp = time.Second * 30
+	serviceName           = "parking-service"
 )
 
 // App is struct for instant application.
@@ -36,6 +38,7 @@ type App struct {
 	httpApp        *httpapp.App
 	grpcApp        *grpcapp.App
 	tracerProvider *sdktrace.TracerProvider
+	meterProvider  *sdkmetric.MeterProvider
 }
 
 // New creates instant application.
@@ -51,13 +54,21 @@ func New(ctx context.Context) *App {
 	)
 	l.Info().Str("level", l.GetLevel().String()).Msg("logger initialized")
 
-	tp, err := observability.NewTracerProvider(ctx, "parking-service")
+	tp, err := observability.NewTracerProvider(ctx, serviceName)
 	if err != nil {
 		l.Fatal().Err(err).Msg("failed to initialize tracer provider")
 	}
 
 	otel.SetTracerProvider(tp)
 	l.Info().Msg("tracer provider initialized")
+
+	mp, err := observability.NewMeterProvider(ctx, serviceName)
+	if err != nil {
+		l.Fatal().Err(err).Msg("failed to initialize meter provider")
+	}
+
+	otel.SetMeterProvider(mp)
+	l.Info().Msg("meter provider initialized")
 
 	db, err := postgres.New(ctx, l, cfg.DbURL)
 	if err != nil {
@@ -86,6 +97,7 @@ func New(ctx context.Context) *App {
 		httpApp:        httpAppl,
 		grpcApp:        grpcAppl,
 		tracerProvider: tp,
+		meterProvider:  mp,
 	}
 }
 
@@ -114,6 +126,10 @@ func (a *App) Stop() {
 
 	if err := a.tracerProvider.Shutdown(ctx); err != nil {
 		a.log.Error().Err(err).Msg("failed shutdown tracer provider")
+	}
+
+	if err := a.meterProvider.Shutdown(ctx); err != nil {
+		a.log.Error().Err(err).Msg("failed shutdown meter provider")
 	}
 
 	a.log.Info().Msg("app stopped")

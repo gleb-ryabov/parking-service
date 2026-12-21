@@ -31,3 +31,9 @@ config/*.yaml
 # Editor/IDE
 .idea/
 .vscode/
+
+# logs
+.log
+
+# temp directory
+tmp

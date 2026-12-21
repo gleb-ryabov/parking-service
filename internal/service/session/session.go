@@ -41,6 +41,8 @@ type Repository interface {
 	) (int64, error)
 }
 
+const serviceName = "parking/session"
+
 // Attribute keys for span trace.
 const (
 	sessionIDAttributeKey          = "session.id"
@@ -51,8 +53,9 @@ const (
 // service provides business logic for session.
 type service struct {
 	logger      *zerolog.Logger
-	parkingRepo Repository
+	sessionRepo Repository
 	tracer      trace.Tracer
+	metrics     *sessionMetrics
 }
 
 // New creates service for session.
@@ -60,10 +63,16 @@ func New(
 	logger *zerolog.Logger,
 	parkingRepo Repository,
 ) *service {
+	metrics, err := newSessionMetrics()
+	if err != nil {
+		logger.Fatal().Err(err).Msg("failed create session metrics")
+	}
+
 	return &service{
 		logger:      logger,
-		parkingRepo: parkingRepo,
-		tracer:      otel.Tracer("parking/session"),
+		sessionRepo: parkingRepo,
+		tracer:      otel.Tracer(serviceName),
+		metrics:     metrics,
 	}
 }
 
@@ -102,10 +111,12 @@ func (s *service) OpenSession(
 		EnteredAt:   openedAt,
 	}
 
-	result, err := s.parkingRepo.CreateSession(ctx, session)
+	result, err := s.sessionRepo.CreateSession(ctx, session)
 	if err != nil {
 		return nil, svc.HandleError(err, &log, span, "failed to create parking session")
 	}
+
+	s.metrics.sessionStarted.Add(ctx, 1)
 
 	log.Debug().Str("sessionID", result.ID.String()).Msg("parking session created")
 
@@ -135,10 +146,15 @@ func (s *service) CloseSession(
 		Str("closed_at", closedAt.Format(time.RFC3339)).
 		Logger()
 
-	session, err := s.parkingRepo.CloseSession(ctx, stateNumber, closedAt, parkingID)
+	session, err := s.sessionRepo.CloseSession(ctx, stateNumber, closedAt, parkingID)
 	if err != nil {
 		return nil, svc.HandleError(err, &log, span, "failed to close parking session")
 	}
+
+	s.metrics.sessionClosed.Add(ctx, 1)
+
+	duration := session.ExitedAt.Sub(session.EnteredAt)
+	s.metrics.sessionDuration.Record(ctx, duration.Seconds())
 
 	log.Debug().Str("session_id", session.ID.String()).Msg("parking session closed")
 
@@ -166,7 +182,7 @@ func (s *service) GetSessionsByCarNumber(
 		Str("parking_id", parkingID.String()).
 		Logger()
 
-	sessions, err := s.parkingRepo.GetSessionsByCarNumber(ctx, stateNumber, parkingID)
+	sessions, err := s.sessionRepo.GetSessionsByCarNumber(ctx, stateNumber, parkingID)
 	if err != nil {
 		return nil, svc.HandleError(err, &log, span, "failed to get parking sessions")
 	}
@@ -194,7 +210,7 @@ func (s *service) GetActiveSessionsByParking(
 		Str("parking_id", parkingID.String()).
 		Logger()
 
-	sessions, err := s.parkingRepo.GetActiveSessionsByParking(ctx, parkingID)
+	sessions, err := s.sessionRepo.GetActiveSessionsByParking(ctx, parkingID)
 	if err != nil {
 		return nil, svc.HandleError(err, &log, span, "failed to get parking sessions")
 	}
@@ -221,7 +237,7 @@ func (s *service) CalculatePrice(ctx context.Context, stateNumber string, parkin
 		Str("parking_id", parkingID.String()).
 		Logger()
 
-	cost, err := s.parkingRepo.GetPriceByCarInParking(ctx, stateNumber, parkingID)
+	cost, err := s.sessionRepo.GetPriceByCarInParking(ctx, stateNumber, parkingID)
 	if err != nil {
 		return 0, svc.HandleError(err, &log, span, "failed to calculate cost")
 	}

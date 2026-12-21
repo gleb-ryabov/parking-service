@@ -21,5 +21,17 @@ services:
       - "4317:4317"
       - "4318:4318"
 
+  victoria-metrics:
+    image: victoriametrics/victoria-metrics:v1.158.0
+    container_name: parking-victoria_etrics
+    restart: unless-stopped
+    ports:
+      - "8428:8428"
+    volumes:
+      - victoria_metrics_data:/victoria-metrics-data
+    command:
+      - "-storageDataPath=/victoria-metrics-data"
+
 volumes:
   postgres_data:
+  victoria_metrics_data:
