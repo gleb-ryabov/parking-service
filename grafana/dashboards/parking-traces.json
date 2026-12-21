@@ -1,0 +1,151 @@
+{
+  "id": null,
+  "uid": "parking-traces",
+  "title": "Parking — Traces",
+  "tags": ["parking", "tracing", "jaeger"],
+  "timezone": "browser",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": ["10s", "30s", "1m", "5m", "15m"],
+    "time_options": ["5m", "15m", "1h", "6h", "12h", "24h"]
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Recent traces",
+      "description": "Последние трассировки сервиса parking-service за выбранный период.",
+      "datasource": {
+        "type": "jaeger",
+        "uid": "jaeger"
+      },
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 0},
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "search",
+          "service": "parking-service",
+          "operation": "",
+          "query": "",
+          "tags": "",
+          "minDuration": "",
+          "maxDuration": "",
+          "limit": 100,
+          "datasource": {"type": "jaeger", "uid": "jaeger"}
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {"show": false, "reducer": ["count"], "countRows": false, "fields": ""}
+      },
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Slow traces (> 500 ms)",
+      "description": "Трассировки parking-service с длительностью не меньше 500 мс.",
+      "datasource": {
+        "type": "jaeger",
+        "uid": "jaeger"
+      },
+      "gridPos": {"h": 10, "w": 12, "x": 0, "y": 10},
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "search",
+          "service": "parking-service",
+          "operation": "",
+          "query": "",
+          "tags": "",
+          "minDuration": "500ms",
+          "maxDuration": "",
+          "limit": 100,
+          "datasource": {"type": "jaeger", "uid": "jaeger"}
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {"show": false, "reducer": ["count"], "countRows": false, "fields": ""}
+      },
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Failed traces",
+      "description": "Трассировки, содержащие Span с тегом error=true.",
+      "datasource": {
+        "type": "jaeger",
+        "uid": "jaeger"
+      },
+      "gridPos": {"h": 10, "w": 12, "x": 12, "y": 10},
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "search",
+          "service": "parking-service",
+          "operation": "",
+          "query": "",
+          "tags": "error=true",
+          "minDuration": "",
+          "maxDuration": "",
+          "limit": 100,
+          "datasource": {"type": "jaeger", "uid": "jaeger"}
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {"show": false, "reducer": ["count"], "countRows": false, "fields": ""}
+      },
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Very slow traces (> 2 s)",
+      "description": "Самые медленные трассировки parking-service.",
+      "datasource": {
+        "type": "jaeger",
+        "uid": "jaeger"
+      },
+      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 20},
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "search",
+          "service": "parking-service",
+          "operation": "",
+          "query": "",
+          "tags": "",
+          "minDuration": "2s",
+          "maxDuration": "",
+          "limit": 50,
+          "datasource": {"type": "jaeger", "uid": "jaeger"}
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {"show": false, "reducer": ["count"], "countRows": false, "fields": ""}
+      },
+      "fieldConfig": {"defaults": {}, "overrides": []}
+    }
+  ],
+  "links": []
+}
