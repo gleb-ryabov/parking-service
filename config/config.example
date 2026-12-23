@@ -9,6 +9,7 @@ http:
   timeout: 10s
 
 log:
+  file: logs/parking-service.log
   level: info
   maxAge: 7
   maxBackups: 5

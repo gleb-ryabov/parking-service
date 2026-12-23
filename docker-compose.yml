@@ -38,6 +38,7 @@ services:
     restart: unless-stopped
     depends_on:
       - victoria-metrics
+      - jaeger
     ports:
       - "127.0.0.1:3000:3000"
     environment:
@@ -46,11 +47,51 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
-      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./deployments/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deployments/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deployments/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.6.0
+    container_name: parking-elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms1g -Xmx1g"
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.6.0
+    container_name: parking-kibana
+    restart: unless-stopped
+    depends_on:
+      - elasticsearch
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+      SERVER_HOST: "0.0.0.0"
+    ports:
+      - "127.0.0.1:5601:5601"
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:9.6.0
+    container_name: parking-filebeat
+    restart: unless-stopped
+    user: root
+    command: [ "filebeat", "-e", "--strict.perms=false" ]
+    depends_on:
+      - elasticsearch
+    volumes:
+      - ./deployments/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs:/var/log/parking:ro
+      - filebeat_data:/usr/share/filebeat/data
 
 volumes:
   postgres_data:
   victoria_metrics_data:
   grafana_data:
+  elasticsearch_data:
+  filebeat_data:

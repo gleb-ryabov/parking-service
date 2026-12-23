@@ -1,0 +1,17 @@
+filebeat.inputs:
+  - type: filestream
+    id: parking-service
+    enabled: true
+    paths:
+      - /var/log/parking/parking-service.log
+
+    fields:
+      service:
+        name: parking-service
+    fields_under_root: true
+
+output.elasticsearch:
+  hosts:
+    - http://elasticsearch:9200
+
+logging.level: info

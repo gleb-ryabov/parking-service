@@ -34,6 +34,7 @@ config/*.yaml
 
 # logs
 .log
+/logs/
 
 # temp directory
 tmp
